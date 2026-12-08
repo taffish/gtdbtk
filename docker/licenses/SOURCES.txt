@@ -1,18 +1,28 @@
 Runtime source and notice pointers (fixed upstream versions)
 
-GTDB-Tk 2.8.0, GPL-3.0-or-later:
-  https://github.com/Ecogenomics/GTDBTk/tree/2.8.0
-  commit fe89bddd08483f323a618aaabbe370cd68f58b3e
-  Runtime LICENSE remains in gtdbtk-2.8.0.dist-info/LICENSE.
+GTDB-Tk 2.9.0, GPL-3.0-or-later:
+  https://github.com/Ecogenomics/GTDBTk/tree/2.9.0
+  commit c4b74a33a914d5043b10b8f25eb13e3c6aa736e3
+  Source archive SHA256 a1f74c8cc2bd9bbf638550ff5d0b21b6f35c760b2b7e6d6f52f27ce9c2c8b3d6
+  Runtime license remains in gtdbtk-2.9.0.dist-info/licenses/.
 skani 0.3.2, MIT, Copyright (c) 2022 Jim Shaw:
   https://github.com/bluenote-1577/skani/tree/v0.3.2
   skani-0.3.2-LICENSE copied from that tag's LICENSE.
-pplacer/guppy v1.1.alpha19, GPL-3.0:
+gPlace 0.1.2, GPL-3.0-only:
+  https://github.com/cmc-aau/gPlace
+  https://pypi.org/project/gtdb-gplace/0.1.2/
+  Official source distribution gtdb_gplace-0.1.2.tar.gz SHA256:
+  e79b0c982f0d725763d4b3b476c935299348f098a39639b7893112b7a241adc5
+  Runtime LICENSE remains in gtdb_gplace-0.1.2.dist-info/licenses/.
+  Engine source and inline notices remain under gplace/engine/csrc/:
+  CORE-MATH (MIT), glibc/fdlibm notices, and the pplacer-compatible engine.
+  It links GSL 1.16 (GPL-3.0): https://ftp.gnu.org/gnu/gsl/gsl-1.16.tar.gz
+  gplace/engine/build.py and config/common.py retain the fixed build inputs.
+pplacer v1.1.alpha19, GPL-3.0 (gPlace derivation/reference; no pplacer executable):
   https://github.com/matsen/pplacer/tree/v1.1.alpha19
   pplacer-v1.1.alpha19-COPYING copied from that tag's COPYING.
-  Runtime reports v1.1.alpha19-0-g807f6f3.
 
 Python dependencies retain their dist-info licenses and metadata.
 Debian runtime dependencies retain /usr/share/doc/<package>/copyright.
-The scientific implementation is unchanged. Only the majority-vote console
-launcher is forwarded to the original installed .py script.
+The scientific implementation and entry points are unchanged from the fixed
+official 2.9.0 image. Resource preparation/validation is TAFFISH packaging code.

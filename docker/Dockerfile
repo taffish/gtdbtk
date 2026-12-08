@@ -1,17 +1,19 @@
-# 官方 2.8.0 内容按不可变 digest 固定；上游暂未提供同名 tag，不跟随 latest。
+# 官方 2.9.0 amd64 内容按不可变 digest 固定，不跟随 latest。
 # digest 保证内容身份，不保证 registry 永久保存。404/限流先诊断来源；不要跳过校验。
-FROM --platform=linux/amd64 docker.io/ecogenomic/gtdbtk@sha256:6a5494765450f42e7a636d58dd84a0def26d56a89b049df8ef24956035e56052 AS prepared
+FROM --platform=linux/amd64 docker.io/ecogenomic/gtdbtk@sha256:71457acd6dab14435e52dae1fe58a105f03019d1263e37ea4b43110a84a01129 AS prepared
 USER root
 SHELL ["/bin/sh", "-c"]
 
-COPY docker/gtdbtk-download-r232-db docker/gtdbtk_resources.py docker/gtdbtk-smoke /usr/local/bin/
+COPY docker/gtdbtk-download-r232-db docker/gtdbtk-smoke src/gtdbtk_resources.py /usr/local/bin/
 RUN set -eux; \
     chmod 0755 /usr/local/bin/gtdbtk-download-r232-db /usr/local/bin/gtdbtk-smoke; \
-    printf '%s\n' '#!/bin/sh' 'exec /usr/local/bin/gtdb_to_ncbi_majority_vote.py "$@"' > /usr/local/bin/gtdb_to_ncbi_majority_vote; \
-    chmod 0755 /usr/local/bin/gtdb_to_ncbi_majority_vote; \
     mkdir -p /usr/local/share/licenses/taffish-gtdbtk/build-origin; \
+    python -m pip freeze > /usr/local/share/licenses/taffish-gtdbtk/python-packages.txt; \
+    python -m pip check; \
     find /root/.cargo /root/.rustup -type f \( -iname 'license*' -o -iname 'copying*' -o -iname 'notice*' -o -iname 'copyright*' \) \
       -exec cp --parents -t /usr/local/share/licenses/taffish-gtdbtk/build-origin '{}' +; \
+    find /usr/local/share/licenses/taffish-gtdbtk -type d -exec chmod 0755 '{}' +; \
+    find /usr/local/share/licenses/taffish-gtdbtk -type f -exec chmod 0644 '{}' +; \
     apt-get purge -y build-essential gcc gcc-12 g++ g++-12 cpp cpp-12 \
       binutils binutils-common binutils-x86-64-linux-gnu libc6-dev libc-dev-bin \
       linux-libc-dev libstdc++-12-dev libgcc-12-dev dpkg-dev make patch; \

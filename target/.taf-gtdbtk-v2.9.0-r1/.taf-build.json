@@ -1,0 +1,6 @@
+{
+  "artifact": "taf-gtdbtk-v2.9.0-r1",
+  "schema": "taffish.build/v1",
+  "source_sha256": "38b734edbbd6d99075d8021617030351498816bcefdc8c650c94a7bb58ad1dad",
+  "wrapper_sha256": "6a9ffdbb11b3ef7ca89fcdb0b402695276d90e27d3818e50a6f74cae363efc84"
+}

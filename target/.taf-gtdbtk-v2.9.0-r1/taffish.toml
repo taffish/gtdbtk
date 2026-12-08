@@ -1,0 +1,48 @@
+[package]
+name = "gtdbtk"
+kind = "tool"
+version = "2.9.0"
+release = 1
+license = "Apache-2.0"
+main = "src/main.taf"
+
+[repository]
+url = "https://github.com/taffish/gtdbtk"
+
+[command]
+name = "taf-gtdbtk"
+
+[runtime]
+pipe = true
+command_mode = true
+
+[container]
+image = "ghcr.io/taffish/gtdbtk:2.9.0-r1"
+dockerfile = "docker/Dockerfile"
+build_platforms = "linux/amd64"
+
+[meta]
+domain = "bio"
+categories = ["metagenomics", "taxonomy", "mag", "sag", "microbial-genomics", "phylogenomics"]
+keywords = ["GTDB-Tk", "gtdbtk", "GTDB", "taxonomy", "MAG", "SAG", "bacterial-genomics", "archaeal-genomics", "skani", "gPlace", "prodigal", "hmmer"]
+description = "GTDB-Tk 2.9.0 runtime for assigning bacterial and archaeal genomes to GTDB, with gPlace placement. R232 reference data stays external; an explicit verified installer and read-only sharing are provided."
+
+[upstream]
+name = "GTDB-Tk"
+type = "github"
+repo = "Ecogenomics/GTDBTk"
+homepage = "https://ecogenomics.github.io/GTDBTk/"
+release_url = "https://github.com/Ecogenomics/GTDBTk/releases/tag/2.9.0"
+downloads = "docker://ecogenomic/gtdbtk@sha256:71457acd6dab14435e52dae1fe58a105f03019d1263e37ea4b43110a84a01129; https://github.com/Ecogenomics/GTDBTk/archive/refs/tags/2.9.0.tar.gz"
+version = "2.9.0"
+license = "GPL-3.0-or-later"
+citation = "Chaumeil et al. 2022; Chaumeil et al. 2019"
+doi = "10.1093/bioinformatics/btac672; 10.1093/bioinformatics/btz848"
+pmid = "36287221; 31730192"
+watch = "tags"
+
+[smoke]
+backend = "docker"
+timeout = 300
+exist = ["gtdbtk-smoke", "hmmbuild", "gtdbtk", "gtdbtk-download-r232-db", "gtdb_to_ncbi_majority_vote", "gtdb_to_ncbi_majority_vote.py", "prodigal", "hmmsearch", "hmmalign", "hmmpress", "hmmstat", "hmmscan", "phmmer", "gplace", "FastTree", "FastTreeMP", "skani", "python3", "bash", "sh", "curl", "wget", "md5sum", "gzip", "tar", "find", "ln", "awk", "sed", "grep"]
+test = ["gtdbtk-smoke identity", "gtdbtk-smoke help", "gtdbtk-smoke dependencies", "gtdbtk-smoke tiny", "gtdbtk-smoke placement", "gtdbtk-smoke missing"]

@@ -1,6 +1,6 @@
 # GTDB-Tk
 
-`gtdbtk` packages upstream GTDB-Tk **2.8.0**, app release **2.8.0-r1**, for TAFFISH.
+`gtdbtk` packages upstream GTDB-Tk **2.9.0**, app release **2.9.0-r1**, for TAFFISH.
 Command: `taf-gtdbtk`; kind: `tool`; packaging license: Apache-2.0.
 Upstream: https://github.com/Ecogenomics/GTDBTk
 
@@ -8,8 +8,8 @@ Upstream: https://github.com/Ecogenomics/GTDBTk
 
 The unmodified official Python implementation assigns bacterial and archaeal genomes
 to GTDB taxonomy. This app pins the official OCI content by digest, includes its
-runtime programs, fixes only the broken console launcher for the original
-`gtdb_to_ncbi_majority_vote.py`, and adds a fixed-resource installer.
+runtime programs and adds a fixed-resource installer. The majority-vote console
+launcher is now fixed upstream; the old packaging redirect is removed.
 It does not bundle the large R232 reference package or download it during classification.
 
 ## Scope
@@ -22,12 +22,14 @@ The package has no local GUI. Official package entry points/extras and installat
 guidance were inspected: KBase is an independent hosted integration, the GTDB website
 is a public taxonomy browser, and iTOL is a separate downstream tree service.
 `convert_to_itol` remains available; no replacement browser interface is invented.
+Python Tk GUI is also outside this CLI package: the official image's optional
+`_tkinter` binding lacks Tcl/Tk libraries and is not used by GTDB-Tk or gPlace.
 
 ## Container Contents
 
-- GTDB-Tk 2.8.0, Python 3.11.17 and its official Python dependencies.
+- GTDB-Tk 2.9.0, Python 3.13.18, gPlace 0.1.2 and the official Python dependencies.
 - Prodigal 2.6.3, HMMER 3.3.2 (including hmmbuild/hmmsearch/hmmalign/hmmpress),
-  pplacer/guppy v1.1.alpha19, FastTree/FastTreeMP 2.1.11 and skani 0.3.2.
+  FastTree/FastTreeMP 2.1.11 and skani 0.3.2. gPlace replaces pplacer/guppy.
 - Both majority-vote command names; curl/wget and standard shell/archive utilities.
 - `gtdbtk-download-r232-db`: fixed R232 installation, offline import and full verification.
 - `gtdbtk-smoke`: packaging probes; tiny fixtures are not a production reference.
@@ -37,12 +39,12 @@ is a public taxonomy browser, and iTOL is a separate downstream tree service.
 ```sh
 taf-gtdbtk -- --help
 taf-gtdbtk gtdbtk classify_wf --genome_dir genomes --out_dir results \
-  --extension fna --cpus 8 --scratch_dir scratch
+  --extension fna --cpus 8 --gplace_max_memory 64G
 taf-gtdbtk gtdbtk check_install
 taf-gtdbtk gtdb_to_ncbi_majority_vote --help
 ```
 
-Run in a host working directory containing the inputs and writable output/scratch
+Run in a host working directory containing the inputs and writable output
 directories. Inputs and reference data should stay read-only; outputs go to the
 explicit out_dir. Upstream rejects genome paths containing spaces: use simple paths.
 
@@ -57,7 +59,6 @@ explicit out_dir. Upstream rejects genome paths containing spaces: use simple pa
 
 Docker/Podman automatically request linux/amd64. On an arm64 host this is emulation,
 not native ARM support; an engine with working amd64 emulation is required.
-The amd64 SIF is not supported natively on ARM Linux. Use an amd64 Linux host instead.
 No GPU or service ports are needed. See Testing for measured coverage.
 
 ## Command Mode
@@ -67,23 +68,35 @@ and `taf-gtdbtk gtdbtk classify ...` select an executable in the same container.
 Wrapper `--help`/`--version` describe the app; `-- --help`/`-- --version`
 reach upstream. `--compile` prints the generated invocation without running it.
 
+For commands that accept spaces in filenames, preserve quotes for the generated
+shell, for example `taf-gtdbtk gtdbtk remove_labels --input_tree '"tree with spaces.nwk"' --output_tree '"clean tree.nwk"'`.
+This does not remove upstream's restriction on genome paths.
+
 ## Inputs
 
 | Input | Meaning | Notes |
 | --- | --- | --- |
 | Genome directory or batchfile | Nucleotide FASTA genomes | Explicit extension; no whitespace in genome paths |
 | R232 reference | Fixed external reference package | Required even by several upstream tree commands |
-| out_dir / scratch_dir | Persistent results / temporary pplacer workspace | Must be writable host-bound paths |
+| out_dir | Persistent results | Must be a writable host-bound path |
 
 ## Output Notes
 
 Classification writes bacterial/archaeal summary TSVs, marker/ANI results, trees,
-logs and stage JSON under out_dir. Version 2.8.0 also records unassigned ANI hits in
+logs and stage JSON under out_dir. Unassigned ANI hits are recorded in
 `classify/ani_screen/<prefix>.ani_screen_unassigned_hits.tsv.gz`.
-It changes species assignment to the closest AF-qualified reference and its ANI
-radius, with at most 50 related references. Do not mix stage directories from
-different versions: older releases cannot resume 2.8.0 outputs; a pre-2.8 directory
-may require ANI to run again. Results need normal scientific quality review.
+Version 2.9.0 uses gPlace with the full bacterial tree, not the former default
+divide-and-conquer workflow: classifications can differ from 2.8.0. The summary
+column `pplacer_taxonomy` is now `placement_taxonomy`; intermediate `pplacer/` and
+`classification_pplacer.tsv` become `gplace/` and `classification_gplace.tsv`.
+The bacterial backbone/class trees and `bac120.tree.mapping.tsv` are no longer
+produced. Update downstream parsers. Upstream supports resuming older output
+directories, but retain a backup and record versions; this is not a promise of
+identical scientific results or reverse compatibility with older releases.
+
+`--full_tree` and `--scratch_dir` are ignored with a deprecation warning;
+`--pplacer_cpus` maps to `--gplace_cpus`. Use the new options in new workflows.
+No algorithm, placement model, taxonomy or numerical threshold is patched here.
 
 ## Resources, Databases, and Platform
 
@@ -93,8 +106,14 @@ https://data.gtdb.ecogenomic.org/releases/release232/232.0/auxillary_files/gtdbt
 MD5: `25a59e0352b1fd150c589f56559767d4`; compressed size: 60,806,405,195 bytes.
 Unpacked data are about 98 GB. The installer conservatively reserves 110 GiB for
 extraction plus 1 GiB, in addition to a missing compressed cache. Plan roughly
-170 GiB of available installation space and sufficient classification RAM (often
-100–140 GB, depending on the workflow). The archive is retained for recovery.
+170 GiB of available installation space. The archive is retained for recovery.
+
+Without a limit, full bacterial placement needs about 310 GiB RAM (the upstream
+installation table rounds this to 320 GB). `--gplace_max_memory 64G` enables tiled
+placement on a smaller host. It is a gPlace-specific limit, not a whole-workflow
+memory guarantee: ANI screening separately needs about 40–50 GB for larger
+batches. Choose memory and concurrency for the actual input and host; tiny smoke
+does not establish production capacity. See the [upstream installation guide](https://ecogenomics.github.io/GTDBTk/installing/index.html).
 
 Personal installation, with a separate command shown for each backend:
 
@@ -130,16 +149,20 @@ The cache stays 0700 and lock 0600. Users run classification without downloading
 Automatic selection (first existing candidate, fail closed if invalid):
 
 1. Explicit `TAFFISH_GTDBTK_DATA_PATH` (exact r232 root).
-2. `$HOME/.local/share/taffish/databases/gtdbtk/r232`.
-3. `/usr/local/share/taffish/databases/gtdbtk/r232`.
-4. `/opt/taffish/databases/gtdbtk/r232`.
+2. `${TAFFISH_USER_HOME:-$HOME/.local/share/taffish}/databases/gtdbtk/r232`.
+3. `${TAFFISH_SYSTEM_HOME:-/usr/local/share/taffish}/databases/gtdbtk/r232`.
+4. `/usr/local/share/taffish/databases/gtdbtk/r232`, then `/opt/taffish/databases/gtdbtk/r232`.
 
 `TAFFISH_GTDBTK_AUTO_MOUNT=0` disables this; 1 enables it. No database is silently
 selected when an explicit path or higher-priority prepared resource is invalid.
 Root symlinks are resolved to their physical target; links inside the resource
 and group/world-writable resources are rejected. Bind paths with whitespace or
-reserved characters need a manually quoted bind. Discovery checks the control
-file checksums and file sizes, not every byte of a ~98 GB database on every run.
+reserved characters need a manually quoted bind. Automatic discovery requires
+host Python 3 (standard library only), and uses the exact validator shipped in
+the image: fixed identity, strict manifest, complete inventory, metadata, control
+checksums, permissions and file sizes. It does not hash every byte of a ~98 GB
+database on every run. Same-size payload corruption requires the full audit;
+this fast mount check is not an authenticity signature or a scientific validation.
 Use full SHA256 verification after storage transfer or suspected corruption.
 
 ```sh
@@ -179,10 +202,15 @@ A failed HTTPS transfer preserves `.r232.cache/<fixed-md5>.part`; rerun the same
 command to resume. Do not change the URL or checksum to bypass a mismatch.
 A checksum failure keeps the partial for inspection: remove only that named file
 after confirming it is corrupt, then retry. A verified cache is reused after an
-extraction failure. Normal exceptions clean only the current private staging tree.
-A killed process can leave `.r232.stage-*`; inspect ownership and ensure no installer
+extraction failure. INT/TERM/HUP and normal exceptions clean only nodes created
+by the current transaction, using pinned directory identities. Old staging is
+never removed automatically. Parent/name replacement or foreign nodes cause an
+explicit failure with recovery data retained, never deletion through a link.
+Promotion atomically refuses even an empty destination created concurrently.
+SIGKILL/power loss can leave `.r232.stage-*`; inspect ownership and ensure no installer
 is active before removing the exact leftover directory. The final r232 remains
-absent or untouched, never a partial success. flock is released by process exit.
+absent or untouched, never a partial success. flock is released by process exit;
+the private lock file intentionally persists. Do not unlink a live lock.
 
 For offline import, place the exact official archive in the bound working directory:
 
@@ -209,33 +237,23 @@ offline. Source identity does not guarantee permanent registry or resource hosti
 - Missing/corrupt reference: prepare R232, verify it, or use an explicit legacy bind.
 - Empty r232: no longer accepted as an installed database. Preserve it for inspection.
 - Wrong reference or permissions: do not fall back silently; correct the selected path.
-- OOM or disk exhaustion: lower concurrency/use an adequately provisioned amd64 host.
+- OOM: set --gplace_max_memory, check ANI requirements, or use a larger amd64 host.
 - Installer cannot write: ensure --db-root is the actual writable host-bound parent.
 
 ## Testing
 
-The unpublished 2.8.0-r1 candidate passed native amd64 validation on xjp:
-
-- 185 independent fresh/offline probes: 31 individual existence checks, combined
-  existence and five exact manifest tests, across Docker/Podman normal + read-only
-  roots and an actual read-only Apptainer SIF from the same OCI image.
-- 73 real-wrapper checks across all three backends: metadata, arguments, real tree
-  and HMMER/FastTree tasks, actual host-bound tiny install/recovery/idempotence,
-  discovery, override/disable, symlinks, corrupt/extra members, manual fallback,
-  read-only reference protection and ordinary-user ownership.
-- 16 discovery-order tests in translated private test paths. These do not prove
-  real administrator deployment into system directories.
-- 18 resource transaction unit tests and 17 unchanged official upstream regression
-  tests. All 70 installed GTDB-Tk Python files match the official 2.8.0 source tag.
-- Final image 356,599,184 bytes (official base 2,934,344,078 bytes). Build toolchains,
-  developer headers and caches are removed; runtime libraries and license notices
-  are retained. 372 collected notice/source-pointer files and 137 installed Debian
-  copyright files remain. Build-time gates only cover stable identity/import/help.
-
-Docker, Podman and Apptainer are PASS for this packaging scope; backend exception:
-none. ARM-host amd64 emulation is not separately validated. No native arm64 image
-is claimed. The wrapper's batch inventory checks avoid a subprocess per database
-file; full hashes are deliberately an explicit verification task.
+The 2.9.0-r1 candidate passed native amd64 validation on xjp: 185 fresh/offline
+exact probes across Docker/Podman normal and non-root read-only modes and a same-OCI
+Apptainer SIF; 106 actual generated-wrapper checks covered all three backends.
+The upstream gPlace mini reference (20 queries), tree utilities, 20 resource test
+methods and 41 unchanged upstream unit tests passed. Resource checks include
+interruption/recovery/idempotence, shared-root permissions, invalid roots, old
+staging preservation and link/replacement races. A small official public artifact
+also passed a real HTTPS resume/checksum test; this is not the full R232 download.
+69 installed GTDB-Tk Python files matched official source bytes. The image is
+312,016,226 bytes after removal of build-only tools and caches; runtime notices
+are retained. Detailed receipts and historical failures are kept in maintainer
+records, separately from usage help. Build-time gates cover only stable identity/import/help.
 
 A metadata-only fixture is not a complete R232 database. Complete R232 download,
 installation, check_install, production classification and genuine root/site

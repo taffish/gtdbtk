@@ -1,10 +1,10 @@
-gtdbtk 2.8.0-r1
+gtdbtk 2.9.0-r1
 
 Purpose:
   Classify bacterial and archaeal genomes against an external GTDB R232 reference.
 
 Usage:
-  taf-gtdbtk gtdbtk classify_wf --genome_dir genomes --out_dir results --extension fna --cpus 8
+  taf-gtdbtk gtdbtk classify_wf --genome_dir genomes --out_dir results --extension fna --cpus 8 --gplace_max_memory 64G
   taf-gtdbtk -- --help
 
 Common tasks:
@@ -15,14 +15,16 @@ Common tasks:
 
 Required inputs:
   Genome FASTA files (no whitespace in genome paths) and the R232 reference package.
-  Run in a host working directory with writable output and scratch paths.
-  Allow roughly 170 GiB installation space; classification may need 100-140 GB RAM.
+  Run in a host working directory with writable output paths.
+  Allow roughly 170 GiB installation space. Untiled bacterial placement needs ~310 GiB RAM.
+  Set --gplace_max_memory for smaller hosts; it does not cap ANI or total workflow RAM.
 
 Common options:
   --extension fna       Match your genome filename extension.
   --cpus 8              CPU threads.
-  --scratch_dir scratch Persistent host-bound pplacer workspace.
-  --out_dir results    Output directory; avoid resuming across upstream versions.
+  --gplace_max_memory 64G  Limit gPlace placement memory; choose for your host.
+  --out_dir results    Persistent output directory; preserve prior results.
+  --scratch_dir and --full_tree are deprecated and ignored in 2.9.0.
 
 Key outputs:
   Bacterial/archaeal summary TSVs, marker/ANI results, trees, logs and stage JSON.
@@ -40,7 +42,7 @@ Install reference once (choose ONE backend):
 
 Choose reference:
   export TAFFISH_GTDBTK_DATA_PATH=/data/gtdb/r232
-  Otherwise searches personal ~/.local/share/taffish/databases/gtdbtk/r232,
+  Auto-mount requires host Python 3. Otherwise searches personal TAFFISH data home,
   then /usr/local/share/taffish/databases/gtdbtk/r232 and /opt/taffish/databases/gtdbtk/r232.
   Prepared references mount read-only. Administrator-installed shared data are reusable.
   TAFFISH_GTDBTK_AUTO_MOUNT=0 disables discovery; invalid explicit paths fail closed.
@@ -51,7 +53,7 @@ Backend-specific use:
   Podman:    TAFFISH_CONTAINER_BACKEND=podman taf-gtdbtk gtdbtk classify_wf --help
   Apptainer: TAFFISH_CONTAINER_BACKEND=apptainer taf-gtdbtk gtdbtk classify_wf --help
   Native linux/amd64 only. Docker/Podman request amd64 automatically.
-  ARM Docker/Podman need emulation; ARM-native Apptainer is unsupported (use amd64 Linux).
+  ARM hosts need working amd64 emulation for Docker/Podman; no native ARM image.
 
 Manual reference bind (change /data/gtdb/r232 to your host path):
   export TAFFISH_GTDBTK_AUTO_MOUNT=0
