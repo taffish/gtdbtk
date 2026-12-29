@@ -1,104 +1,28 @@
 # GTDB-Tk
 
-`gtdbtk` packages upstream GTDB-Tk **2.9.0**, app release **2.9.0-r1**, for TAFFISH.
-Command: `taf-gtdbtk`; kind: `tool`; packaging license: Apache-2.0.
-Upstream: https://github.com/Ecogenomics/GTDBTk
+GTDB-Tk classifies bacterial and archaeal genomes according to the Genome Taxonomy Database.
 
-## What This App Packages
+> If you use TAFFISH in your research, please [cite the TAFFISH paper](https://doi.org/10.1093/bioinformatics/btag825).
 
-The unmodified official Python implementation assigns bacterial and archaeal genomes
-to GTDB taxonomy. This app pins the official OCI content by digest, includes its
-runtime programs and adds a fixed-resource installer. The majority-vote console
-launcher is now fixed upstream; the old packaging redirect is removed.
-It does not bundle the large R232 reference package or download it during classification.
+**TAFFISH Tool** · `gtdbtk` · `2.9.0-r1` · [Upstream](https://ecogenomics.github.io/GTDBTk/) · [TAFFISH Hub](https://taffish.github.io/en/apps/gtdbtk/2.9.0-r1/)
 
-## Scope
+**[Installation](#installation) · [Data and Databases](#data-and-databases) · [Quick Start](#quick-start) · [Usage](#usage) · [Inputs and Outputs](#inputs-and-outputs) · [Technical Details](#technical-details) · [Citation](#license-and-citation)**
 
-Supported upstream commands include classify_wf, de_novo_wf, identify, align, classify,
-infer, tree utilities, check_install and test. Invoke subcommands with the executable
-name: `taf-gtdbtk gtdbtk classify_wf ...`, not `taf-gtdbtk classify_wf ...`.
+## Installation
 
-The package has no local GUI. Official package entry points/extras and installation
-guidance were inspected: KBase is an independent hosted integration, the GTDB website
-is a public taxonomy browser, and iTOL is a separate downstream tree service.
-`convert_to_itol` remains available; no replacement browser interface is invented.
-Python Tk GUI is also outside this CLI package: the official image's optional
-`_tkinter` binding lacks Tcl/Tk libraries and is not used by GTDB-Tk or gPlace.
+New to TAFFISH? [Install TAFFISH](https://github.com/taffish/taffish-docs/blob/main/en/quick-start.en.md#install-taffish) and prepare a supported container backend first.
 
-## Container Contents
-
-- GTDB-Tk 2.9.0, Python 3.13.18, gPlace 0.1.2 and the official Python dependencies.
-- Prodigal 2.6.3, HMMER 3.3.2 (including hmmbuild/hmmsearch/hmmalign/hmmpress),
-  FastTree/FastTreeMP 2.1.11 and skani 0.3.2. gPlace replaces pplacer/guppy.
-- Both majority-vote command names; curl/wget and standard shell/archive utilities.
-- `gtdbtk-download-r232-db`: fixed R232 installation, offline import and full verification.
-- `gtdbtk-smoke`: packaging probes; tiny fixtures are not a production reference.
-
-## Usage
+Container platforms: `linux/amd64`.
 
 ```sh
-taf-gtdbtk -- --help
-taf-gtdbtk gtdbtk classify_wf --genome_dir genomes --out_dir results \
-  --extension fna --cpus 8 --gplace_max_memory 64G
-taf-gtdbtk gtdbtk check_install
-taf-gtdbtk gtdb_to_ncbi_majority_vote --help
+taf update
+taf install gtdbtk 2.9.0-r1
 ```
 
-Run in a host working directory containing the inputs and writable output
-directories. Inputs and reference data should stay read-only; outputs go to the
-explicit out_dir. Upstream rejects genome paths containing spaces: use simple paths.
+## Data and Databases
 
-## Backend Usage and Capability Matrix
-
-| Capability | Docker | Podman | Apptainer |
-| --- | --- | --- | --- |
-| Classification after reference setup | `TAFFISH_CONTAINER_BACKEND=docker taf-gtdbtk gtdbtk classify_wf ...` | `TAFFISH_CONTAINER_BACKEND=podman taf-gtdbtk gtdbtk classify_wf ...` | `TAFFISH_CONTAINER_BACKEND=apptainer taf-gtdbtk gtdbtk classify_wf ...` |
-| Install / verify | Same helper, host-bound working directory | Same helper, host-bound working directory | Same helper, host-bound working directory |
-| Automatic reference discovery | Read-only /refdata volume | Read-only /refdata volume | Read-only /refdata bind |
-| Native platform | linux/amd64 | linux/amd64 | linux/amd64 |
-
-Docker/Podman automatically request linux/amd64. On an arm64 host this is emulation,
-not native ARM support; an engine with working amd64 emulation is required.
-No GPU or service ports are needed. See Testing for measured coverage.
-
-## Command Mode
-
-Non-option-leading arguments use automatic command mode. `taf-gtdbtk python3 ...`
-and `taf-gtdbtk gtdbtk classify ...` select an executable in the same container.
-Wrapper `--help`/`--version` describe the app; `-- --help`/`-- --version`
-reach upstream. `--compile` prints the generated invocation without running it.
-
-For commands that accept spaces in filenames, preserve quotes for the generated
-shell, for example `taf-gtdbtk gtdbtk remove_labels --input_tree '"tree with spaces.nwk"' --output_tree '"clean tree.nwk"'`.
-This does not remove upstream's restriction on genome paths.
-
-## Inputs
-
-| Input | Meaning | Notes |
-| --- | --- | --- |
-| Genome directory or batchfile | Nucleotide FASTA genomes | Explicit extension; no whitespace in genome paths |
-| R232 reference | Fixed external reference package | Required even by several upstream tree commands |
-| out_dir | Persistent results | Must be a writable host-bound path |
-
-## Output Notes
-
-Classification writes bacterial/archaeal summary TSVs, marker/ANI results, trees,
-logs and stage JSON under out_dir. Unassigned ANI hits are recorded in
-`classify/ani_screen/<prefix>.ani_screen_unassigned_hits.tsv.gz`.
-Version 2.9.0 uses gPlace with the full bacterial tree, not the former default
-divide-and-conquer workflow: classifications can differ from 2.8.0. The summary
-column `pplacer_taxonomy` is now `placement_taxonomy`; intermediate `pplacer/` and
-`classification_pplacer.tsv` become `gplace/` and `classification_gplace.tsv`.
-The bacterial backbone/class trees and `bac120.tree.mapping.tsv` are no longer
-produced. Update downstream parsers. Upstream supports resuming older output
-directories, but retain a backup and record versions; this is not a promise of
-identical scientific results or reverse compatibility with older releases.
-
-`--full_tree` and `--scratch_dir` are ignored with a deprecation warning;
-`--pplacer_cpus` maps to `--gplace_cpus`. Use the new options in new workflows.
-No algorithm, placement model, taxonomy or numerical threshold is patched here.
-
-## Resources, Databases, and Platform
+<details>
+<summary>Resources, Databases, and Platform</summary>
 
 Resource type: one independently fixed full R232/232.0 package, not a selectable
 whole catalog. Official URL and MD5 are compiled into the helper:
@@ -190,7 +114,7 @@ TAFFISH_GTDBTK_AUTO_MOUNT=0 TAFFISH_CONTAINER_BACKEND=apptainer \
 The same manual binds work for classify_wf. They are optional site policies, not
 required platform flags. The reference is always mounted read-only.
 
-### Installation safety and recovery
+#### Installation safety and recovery
 
 The helper verifies fixed archive size and official MD5, records archive SHA256,
 unpacks in a private staging directory, rejects traversal/links/devices, writes a
@@ -224,7 +148,146 @@ Import enforces the same identity and does not accept arbitrary resources. Full
 verification may take substantial time. Preserve an old installation and install
 in another parent when recovery requires replacement, then explicitly switch.
 
-## Boundaries
+</details>
+
+## Quick Start
+
+Run from the parent directory of an existing `r232/` installation. This check needs the local reference, not input genomes.
+
+```sh
+taf-gtdbtk-v2.9.0-r1 gtdbtk-download-r232-db --db-root . --verify
+```
+
+Read the verification report in the terminal and resolve any errors before using the database.
+
+## Usage
+
+```sh
+taf-gtdbtk -- --help
+taf-gtdbtk gtdbtk classify_wf --genome_dir genomes --out_dir results \
+  --extension fna --cpus 8 --gplace_max_memory 64G
+taf-gtdbtk gtdbtk check_install
+taf-gtdbtk gtdb_to_ncbi_majority_vote --help
+```
+
+Run in a host working directory containing the inputs and writable output
+directories. Inputs and reference data should stay read-only; outputs go to the
+explicit out_dir. Upstream rejects genome paths containing spaces: use simple paths.
+
+### Backend Usage and Capability Matrix
+
+| Capability | Docker | Podman | Apptainer |
+| --- | --- | --- | --- |
+| Classification after reference setup | `TAFFISH_CONTAINER_BACKEND=docker taf-gtdbtk gtdbtk classify_wf ...` | `TAFFISH_CONTAINER_BACKEND=podman taf-gtdbtk gtdbtk classify_wf ...` | `TAFFISH_CONTAINER_BACKEND=apptainer taf-gtdbtk gtdbtk classify_wf ...` |
+| Install / verify | Same helper, host-bound working directory | Same helper, host-bound working directory | Same helper, host-bound working directory |
+| Automatic reference discovery | Read-only /refdata volume | Read-only /refdata volume | Read-only /refdata bind |
+| Native platform | linux/amd64 | linux/amd64 | linux/amd64 |
+
+Docker/Podman automatically request linux/amd64. On an arm64 host this is emulation,
+not native ARM support; an engine with working amd64 emulation is required.
+No GPU or service ports are needed. See Testing for measured coverage.
+
+### Command Mode
+
+Non-option-leading arguments use automatic command mode. `taf-gtdbtk python3 ...`
+and `taf-gtdbtk gtdbtk classify ...` select an executable in the same container.
+Wrapper `--help`/`--version` describe the app; `-- --help`/`-- --version`
+reach upstream. `--compile` prints the generated invocation without running it.
+
+For commands that accept spaces in filenames, preserve quotes for the generated
+shell, for example `taf-gtdbtk gtdbtk remove_labels --input_tree '"tree with spaces.nwk"' --output_tree '"clean tree.nwk"'`.
+This does not remove upstream's restriction on genome paths.
+
+### TAFFISH help
+
+```sh
+taf-gtdbtk-v2.9.0-r1 --help
+```
+
+See [this release on TAFFISH Hub](https://taffish.github.io/en/apps/gtdbtk/2.9.0-r1/) for the original help and, where available, structured guides, parameters and command previews.
+
+## Inputs and Outputs
+
+### Inputs
+
+| Input | Meaning | Notes |
+| --- | --- | --- |
+| Genome directory or batchfile | Nucleotide FASTA genomes | Explicit extension; no whitespace in genome paths |
+| R232 reference | Fixed external reference package | Required even by several upstream tree commands |
+| out_dir | Persistent results | Must be a writable host-bound path |
+
+### Output Notes
+
+Classification writes bacterial/archaeal summary TSVs, marker/ANI results, trees,
+logs and stage JSON under out_dir. Unassigned ANI hits are recorded in
+`classify/ani_screen/<prefix>.ani_screen_unassigned_hits.tsv.gz`.
+Version 2.9.0 uses gPlace with the full bacterial tree, not the former default
+divide-and-conquer workflow: classifications can differ from 2.8.0. The summary
+column `pplacer_taxonomy` is now `placement_taxonomy`; intermediate `pplacer/` and
+`classification_pplacer.tsv` become `gplace/` and `classification_gplace.tsv`.
+The bacterial backbone/class trees and `bac120.tree.mapping.tsv` are no longer
+produced. Update downstream parsers. Upstream supports resuming older output
+directories, but retain a backup and record versions; this is not a promise of
+identical scientific results or reverse compatibility with older releases.
+
+`--full_tree` and `--scratch_dir` are ignored with a deprecation warning;
+`--pplacer_cpus` maps to `--gplace_cpus`. Use the new options in new workflows.
+No algorithm, placement model, taxonomy or numerical threshold is patched here.
+
+## Technical Details
+
+Release: [v2.9.0-r1](https://github.com/taffish/gtdbtk/tree/v2.9.0-r1) · [Package manifest](https://github.com/taffish/gtdbtk/blob/30807b95fde87d8b2f7ef7e104149beeaaf0dcf9/taffish.toml) · Image: `ghcr.io/taffish/gtdbtk:2.9.0-r1`
+
+<details>
+<summary>Package overview</summary>
+
+`gtdbtk` packages upstream GTDB-Tk **2.9.0**, app release **2.9.0-r1**, for TAFFISH.
+Command: `taf-gtdbtk`; kind: `tool`; packaging license: Apache-2.0.
+Upstream: https://github.com/Ecogenomics/GTDBTk
+
+</details>
+
+<details>
+<summary>What This App Packages</summary>
+
+The unmodified official Python implementation assigns bacterial and archaeal genomes
+to GTDB taxonomy. This app pins the official OCI content by digest, includes its
+runtime programs and adds a fixed-resource installer. The majority-vote console
+launcher is now fixed upstream; the old packaging redirect is removed.
+It does not bundle the large R232 reference package or download it during classification.
+
+</details>
+
+<details>
+<summary>Scope</summary>
+
+Supported upstream commands include classify_wf, de_novo_wf, identify, align, classify,
+infer, tree utilities, check_install and test. Invoke subcommands with the executable
+name: `taf-gtdbtk gtdbtk classify_wf ...`, not `taf-gtdbtk classify_wf ...`.
+
+The package has no local GUI. Official package entry points/extras and installation
+guidance were inspected: KBase is an independent hosted integration, the GTDB website
+is a public taxonomy browser, and iTOL is a separate downstream tree service.
+`convert_to_itol` remains available; no replacement browser interface is invented.
+Python Tk GUI is also outside this CLI package: the official image's optional
+`_tkinter` binding lacks Tcl/Tk libraries and is not used by GTDB-Tk or gPlace.
+
+</details>
+
+<details>
+<summary>Container Contents</summary>
+
+- GTDB-Tk 2.9.0, Python 3.13.18, gPlace 0.1.2 and the official Python dependencies.
+- Prodigal 2.6.3, HMMER 3.3.2 (including hmmbuild/hmmsearch/hmmalign/hmmpress),
+  FastTree/FastTreeMP 2.1.11 and skani 0.3.2. gPlace replaces pplacer/guppy.
+- Both majority-vote command names; curl/wget and standard shell/archive utilities.
+- `gtdbtk-download-r232-db`: fixed R232 installation, offline import and full verification.
+- `gtdbtk-smoke`: packaging probes; tiny fixtures are not a production reference.
+
+</details>
+
+<details>
+<summary>Boundaries</summary>
 
 The official fixed image is amd64-only. Upstream scientific code and taxonomy are
 not modified. GTDB data use CC-BY-SA-4.0 separately from software/package licenses;
@@ -232,15 +295,10 @@ preserve attribution and component notices. Normal analysis requires no download
 Upstream --version can attempt a short best-effort PyPI update lookup; it also works
 offline. Source identity does not guarantee permanent registry or resource hosting.
 
-## Troubleshooting
+</details>
 
-- Missing/corrupt reference: prepare R232, verify it, or use an explicit legacy bind.
-- Empty r232: no longer accepted as an installed database. Preserve it for inspection.
-- Wrong reference or permissions: do not fall back silently; correct the selected path.
-- OOM: set --gplace_max_memory, check ANI requirements, or use a larger amd64 host.
-- Installer cannot write: ensure --db-root is the actual writable host-bound parent.
-
-## Testing
+<details>
+<summary>Testing</summary>
 
 The 2.9.0-r1 candidate passed native amd64 validation on xjp: 185 fresh/offline
 exact probes across Docker/Podman normal and non-root read-only modes and a same-OCI
@@ -260,7 +318,21 @@ installation, check_install, production classification and genuine root/site
 deployment remain not validated: this run deliberately did not acquire the ~98 GB
 reference. Tiny tests and upstream unit tests do not prove production accuracy.
 
+</details>
+
+## Troubleshooting
+
+- Missing/corrupt reference: prepare R232, verify it, or use an explicit legacy bind.
+- Empty r232: no longer accepted as an installed database. Preserve it for inspection.
+- Wrong reference or permissions: do not fall back silently; correct the selected path.
+- OOM: set --gplace_max_memory, check ANI requirements, or use a larger amd64 host.
+- Installer cannot write: ensure --db-root is the actual writable host-bound parent.
+
 ## License and Citation
+
+TAFFISH packaging: `Apache-2.0`.
+
+Upstream license information: GPL-3.0-or-later.
 
 TAFFISH packaging: Apache-2.0. GTDB-Tk: GPL-3.0-or-later. Bundled dependencies retain
 their respective licenses and notices. GTDB resources: CC-BY-SA-4.0
@@ -268,3 +340,7 @@ their respective licenses and notices. GTDB resources: CC-BY-SA-4.0
 
 Cite Chaumeil et al. (2022), DOI 10.1093/bioinformatics/btac672, and Chaumeil et al.
 (2019), DOI 10.1093/bioinformatics/btz848, plus the GTDB release used.
+
+### Citing TAFFISH
+
+Han K et al. [TAFFISH: shell-native command-level reproducibility for bioinformatics](https://doi.org/10.1093/bioinformatics/btag825). *Bioinformatics*. 2026;42(12):btag825.
