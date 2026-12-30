@@ -8,6 +8,18 @@ GTDB-Tk classifies bacterial and archaeal genomes according to the Genome Taxono
 
 **[Installation](#installation) · [Data and Databases](#data-and-databases) · [Quick Start](#quick-start) · [Usage](#usage) · [Inputs and Outputs](#inputs-and-outputs) · [Technical Details](#technical-details) · [Citation](#license-and-citation)**
 
+## What's Included
+
+**GTDB-Tk 2.9.0** includes the `gtdbtk` command for genome classification. Choose a program after the TAFFISH launcher.
+
+- **Placement and comparison** tools include `gplace` 0.1.2, `FastTree` and `FastTreeMP` 2.1.11, and `skani` 0.3.2.
+- **Taxonomy translation** is available as `gtdb_to_ncbi_majority_vote` and `gtdb_to_ncbi_majority_vote.py`.
+- **Reference installation** uses `gtdbtk-download-r232-db` to fetch GTDB R232 separately. Allow about 170 GiB of disk space.
+
+Untiled bacterial placement can require about 310 GiB of RAM.
+
+This release requires Linux amd64. Automatic mounting needs Python 3 on the host. Additional executables include `prodigal` 2.6.3 and the HMMER 3.3.2 tools `hmmsearch` and `hmmalign`.
+
 ## Installation
 
 New to TAFFISH? [Install TAFFISH](https://github.com/taffish/taffish-docs/blob/main/en/quick-start.en.md#install-taffish) and prepare a supported container backend first.
